@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MEGA MALL RUN</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#a9c6d8;font-family:system-ui,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 5px #000;font-weight:700}.panel{position:absolute;top:12px;left:12px;background:#14243bd9;padding:10px 14px;border-radius:12px;font-size:13px}#help{position:absolute;top:75px;left:50%;transform:translateX(-50%);background:#14243bd9;border-radius:18px;padding:7px 12px;font-size:12px;white-space:nowrap}
+#stick{position:absolute;bottom:22px;left:20px;width:118px;height:118px;border:2px solid #fff9;background:#ffffff35;border-radius:50%;pointer-events:auto;touch-action:none}#knob{position:absolute;left:34px;top:34px;width:46px;height:46px;border-radius:50%;background:#fffD}#run{position:absolute;right:25px;bottom:30px;width:82px;height:82px;border:2px solid white;border-radius:50%;background:#f90;color:white;font-weight:900;font-size:16px;pointer-events:auto;touch-action:none}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:#071525bb;color:white;text-align:center;padding:24px}#card{max-width:420px;background:#14243bf2;border:1px solid #ffffff55;border-radius:24px;padding:28px}h1{font-size:32px;margin:0 0 12px;letter-spacing:2px}p{line-height:1.7;color:#dbe7f5;font-size:14px}button{border:0;border-radius:14px;padding:14px 28px;background:#ff9f1c;color:#241400;font-weight:900;font-size:17px}
+</style></head><body>
+<div id="hud"><div class="panel">MEGA MALL RUN<br><span id="stats">1F｜歩行中</span><br>距離 <span id="dist">0</span> m</div><div id="help">左スティック：移動 ／ 画面ドラッグ：視点 ／ RUN：ダッシュ</div><div id="stick"><div id="knob"></div></div><button id="run">RUN</button></div>
+<div id="start"><div id="card"><h1>MEGA MALL RUN</h1><p>巨大ショッピングモールを自由に走り回ろう！<br>吹き抜け、2階のショップ、エスカレーターを備えた3Dモール。</p><p>左スティックで移動。画面を左右にドラッグして視点変更。</p><button id="play">モールに入る</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c6d8);scene.fog=new THREE.Fog(0xa9c6d8,45,110);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x718090,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-20,30,15);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mall=new THREE.Group();scene.add(mall);
+const material=(c,rough=.7)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
+const floor=material(0xe8ebef),wall=material(0xf5f6f7),metal=material(0x8795a5),glass=new THREE.MeshStandardMaterial({color:0x83d9f2,transparent:true,opacity:.38,roughness:.15});
+function cube(parent,x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+cube(mall,0,-.3,0,54,.6,42,floor);cube(mall,0,8,0,54,.4,42,wall);
+cube(mall,0,3.8,-21,54,8,.5,wall);cube(mall,0,3.8,21,54,8,.5,wall);cube(mall,-27,3.8,0,.5,8,42,wall);cube(mall,27,3.8,0,.5,8,42,wall);
+// 2F gallery surrounding a large atrium
+cube(mall,-17,3.9,0,20,.35,42,floor);cube(mall,17,3.9,0,20,.35,42,floor);cube(mall,0,3.9,-15,14,.35,12,floor);cube(mall,0,3.9,15,14,.35,12,floor);
+cube(mall,0,7.65,0,16,.12,13,glass);
+for(let x=-22;x<=22;x+=11)cube(mall,x,7.35,0,.2,.3,40,metal);
+const names=['FASHION','BOOKS','GADGETS','CAFE','SPORTS','TOYS','MUSIC','MARKET'],colors=[0xff6b6b,0x4dabf7,0x69db7c,0xffc078,0xb197fc,0xf783ac,0x20c997,0xffd43b];
+function shop(x,z,upper,i,front){const y=upper?4.2:0.2,m=material(colors[i%8]);cube(mall,x,y+1.8,z,8,.65,.6,m);cube(mall,x,y+.85,z-front*.1,7.6,1.65,.18,glass);cube(mall,x,y+.1,z-front*.75,8,.2,1,material(0xd9e0e8));const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#263448';ctx.fillRect(0,0,512,128);ctx.fillStyle='white';ctx.font='bold 58px sans-serif';ctx.textAlign='center';ctx.fillText(names[i%8],256,82);const tex=new THREE.CanvasTexture(c);const sign=new THREE.Mesh(new THREE.PlaneGeometry(5,1.25),new THREE.MeshBasicMaterial({map:tex}));sign.position.set(x,y+2,z-front*.34);if(front<0)sign.rotation.y=Math.PI;mall.add(sign);}
+for(let i=0;i<4;i++){const x=-18+i*12;shop(x,-18,false,i,1);shop(x,18,false,i+4,-1);shop(x,-18,true,i+2,1);shop(x,18,true,i+6,-1)}
+for(let i=0;i<2;i++){const z=-7+i*14;shop(-23,z,false,i+3,-1);shop(23,z,false,i+5,1);shop(-23,z,true,i+1,-1);shop(23,z,true,i+7,1)}
+for(const x of [-24,-12,12,24])for(const z of [-17,0,17])cube(mall,x,3.7,z,.5,7.4,.5,metal);
+// atrium railings
+for(const x of [-7,7]){cube(mall,x,4.55,0,.12,.12,39,metal);for(let z=-19;z<=19;z+=2)cube(mall,x,4.1,z,.08,.8,.08,metal)}
+// escalator-like ramps
+for(const [x,z,a] of [[-3,-12,-.32],[3,12,.32]]){const g=new THREE.Group();g.position.set(x,.1,z);g.rotation.z=a;mall.add(g);cube(g,0,1.8,0,3,.2,13,material(0x647488));for(let i=0;i<15;i++)cube(g,0,.2+i*.19,-6+i*.8,2.7,.07,.6,metal)}
+// planters
+for(const [x,z] of [[-9,-9],[-9,9],[9,-9],[9,9],[-22,0],[22,0]]){cube(mall,x,.45,z,1.2,.9,1.2,material(0xb77b4a));for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const leaf=cube(mall,x+Math.cos(a)*.3,1.45,z+Math.sin(a)*.3,.25,1.7,.25,material(0x27864e));leaf.rotation.z=Math.cos(a)*-.3;leaf.rotation.x=Math.sin(a)*.3}}
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,15);
+const body=new THREE.Group();player.add(body);cube(body,0,1.05,0,.7,.85,.4,material(0x2367c9));const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),material(0xf0c9a5));head.position.y=1.72;body.add(head);
+for(const x of [-.19,.19]){cube(body,x,.43,0,.22,.65,.25,material(0x26354b));cube(body,x,.12,.08,.25,.18,.4,material(0x20232a))}
+for(const x of [-.48,.48])cube(body,x,1.12,0,.2,.7,.22,material(0x2367c9));
+let yaw=0,mx=0,my=0,sprint=false,dist=0,started=false,look=false,lastX=0;const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let stickPointer=null;
+function setStick(e){const r=stick.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),max=40;if(l>max){dx*=max/l;dy*=max/l}mx=dx/max;my=-dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);setStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)setStick(e)});function release(){stickPointer=null;mx=my=0;knob.style.transform='translate(0,0)'}stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);
+const run=document.querySelector('#run');run.addEventListener('pointerdown',e=>{sprint=true;run.setPointerCapture(e.pointerId)});run.addEventListener('pointerup',()=>sprint=false);run.addEventListener('pointercancel',()=>sprint=false);
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientY<innerHeight-155){look=true;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)}});renderer.domElement.addEventListener('pointermove',e=>{if(look){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});renderer.domElement.addEventListener('pointerup',()=>look=false);
+document.querySelector('#play').onclick=()=>{document.querySelector('#start').style.display='none';started=true};
+const clock=new THREE.Clock();function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.04);if(started){let x=mx,y=my;if(keys.w||keys.arrowup)y+=1;if(keys.s||keys.arrowdown)y-=1;if(keys.a||keys.arrowleft)x-=1;if(keys.d||keys.arrowright)x+=1;const n=Math.hypot(x,y);if(n>1){x/=n;y/=n}const speed=sprint||keys.shift?10:5;const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));player.position.x=THREE.MathUtils.clamp(player.position.x+(f.x*y+r.x*x)*speed*dt,-24,24);player.position.z=THREE.MathUtils.clamp(player.position.z+(f.z*y+r.z*x)*speed*dt,-19,19);const upper=Math.abs(player.position.x)>7.5||Math.abs(player.position.z)>16;player.position.y=upper?3.9:0;if(n>.05){dist+=speed*dt;body.rotation.y=Math.atan2(-x,-y)}body.position.y=n>.05?Math.sin(performance.now()*.014)*.05:0;const target=new THREE.Vector3(player.position.x,player.position.y+2,player.position.z);const behind=new THREE.Vector3(Math.sin(yaw)*7,4.2,Math.cos(yaw)*7);camera.position.lerp(target.clone().add(behind),1-Math.pow(.001,dt));camera.lookAt(target);document.querySelector('#stats').textContent=(upper?'2F':'1F')+'｜'+(sprint?'ダッシュ中':'歩行中');document.querySelector('#dist').textContent=Math.floor(dist/3)}renderer.render(scene,camera)}tick();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
